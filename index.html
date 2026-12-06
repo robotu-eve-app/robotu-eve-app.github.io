@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Robot">
+<meta name="apple-mobile-web-app-title" content="Robotu Eve Götür">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -56,7 +56,9 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 .home{z-index:2}.home.glow svg{animation:hop .5s infinite alternate}
 @keyframes hop{to{transform:translateY(-10%) scale(1.06)}}
 .dot{position:absolute;width:6%;height:6%;margin:7%;border-radius:50%;background:#fff;box-shadow:0 0 0 3px rgba(0,0,0,.12);z-index:1;animation:pop .35s backwards}
-.bubble{flex:none;width:100%;max-width:580px;margin:12px 0 0;background:var(--card);border-radius:16px;padding:7px 14px;font-weight:700;font-size:15px;line-height:1.3;min-height:44px;display:flex;align-items:center;box-shadow:0 4px 0 var(--shadow);position:relative}
+.bubble{flex:none;width:100%;max-width:580px;margin:12px 0 0;background:var(--card);border-radius:16px;padding:7px 14px;font-weight:700;font-size:15px;line-height:1.3;min-height:44px;display:flex;align-items:center;box-shadow:0 4px 0 var(--shadow);position:relative;gap:10px;text-align:left;justify-content:space-between}
+.bubble .rep{flex:none;width:26px;opacity:.55}body.mute .bubble .rep{display:none}
+#voice .off{display:none}body.mute #voice .on{display:none}body.mute #voice .off{display:inline}body.mute #voice{opacity:.6}
 .bubble::before{content:"";position:absolute;top:-9px;left:32px;border:9px solid transparent;border-top:0;border-bottom-color:var(--card)}
 
 .panel{flex:none;display:flex;flex-direction:column;gap:10px;align-items:center}
@@ -137,7 +139,7 @@ body.busy .pad,body.busy .ctl{opacity:.45;pointer-events:none}
 <header class="top">
   <h1>Robotu Eve Götür<small id="lvl">Bölüm 1</small></h1>
   <div class="stars" aria-label="Yıldızlar"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z" fill="#ffb703" stroke="#b07a00" stroke-width="1.2" stroke-linejoin="round"/></svg><span id="stars">0</span></div>
-  <button class="ib" id="again" aria-label="Talimatı tekrar dinle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/></svg></button>
+  <button class="ib" id="voice" aria-pressed="true" aria-label="Sesli yardım"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="on" d="M16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/><path class="off" d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg></button>
   <button class="ib" id="lamp" aria-label="İpucu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0012 3z" fill="#ffe27a"/></svg></button>
   <button class="ib" id="gear" aria-label="Ebeveyn alanı"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" stroke-linecap="round"/></svg></button>
 </header>
@@ -145,7 +147,7 @@ body.busy .pad,body.busy .ctl{opacity:.45;pointer-events:none}
 <main class="game">
 <section class="play">
   <div class="bw"><div class="board" id="board" aria-label="Bahçe oyun tahtası"></div></div>
-  <p class="bubble" id="bubble" aria-live="polite">Merhaba!</p>
+  <button class="bubble" id="bubble" aria-live="polite" aria-label="Talimatı tekrar dinle"><span id="btxt">Merhaba!</span><svg class="rep" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/></svg></button>
 </section>
 <section class="panel">
   <div class="tray" id="tray" aria-label="Robotun komut dizisi"></div>
@@ -246,7 +248,7 @@ let ac=null;
 const tone=(f,d=.12,type='sine',v=.14)=>{if(!P.sfx)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const show=id=>$('#'+id).classList.add('on'),hide=id=>$('#'+id).classList.remove('on'),isOn=id=>$('#'+id).classList.contains('on');
-const bubble=$('#bubble');
+const bubble=$('#btxt');
 let lastTalk='';
 const talk=t=>{lastTalk=t;bubble.textContent=t;say(t)};
 
@@ -387,7 +389,7 @@ $('#par').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.lim){P.limit=+b.dataset.lim;save();renderParent()}
   else if(b.dataset.go!=null){hide('par');hide('sleep');hide('win');load(+b.dataset.go)}
   else if(b.id==='addT'){P.used=Math.max(0,P.used-300);save();renderParent()}
-  else if(b.id==='tV'){P.voice=!P.voice;save();renderParent()}
+  else if(b.id==='tV'){setVoice(!P.voice,false);renderParent()}
   else if(b.id==='tS'){P.sfx=!P.sfx;save();renderParent()}
   else if(b.id==='rst'){if(resetArm){P={...DEF,limit:P.limit,voice:P.voice,sfx:P.sfx,day:today(),att:{}};save();resetArm=false;$('#stars').textContent=0;hide('par');load(0)}else{resetArm=true;renderParent()}}
   else if(b.id==='inst'&&inst){inst.prompt();inst.userChoice.finally(()=>{inst=null;renderParent()})}
@@ -401,7 +403,10 @@ $('#undo').onclick=()=>{if(running||!seq.length)return;seq.pop();tone(330,.1);re
 $('#clear').onclick=()=>{if(running||!seq.length)return;seq=[];tone(260,.15);renderTray();hintUI()};
 $('#go').onclick=run;
 $('#lamp').onclick=showPath;
-$('#again').onclick=()=>say(lastTalk);
+function setVoice(on,speak=true){P.voice=on;save();document.body.classList.toggle('mute',!on);const v=$('#voice');v.setAttribute('aria-pressed',on);v.setAttribute('aria-label',on?'Sesli yardımı kapat':'Sesli yardımı aç');if(on){if(speak)say('Sesli yardım açık.')}else{try{speechSynthesis.cancel()}catch(e){}}}
+setVoice(P.voice,false);
+$('#voice').onclick=()=>{tone(P.voice?330:660,.1,'triangle');setVoice(!P.voice)};
+$('#bubble').onclick=()=>say(lastTalk);
 $('#gear').onclick=gate;$('#sleepPar').onclick=gate;
 $('#play').onclick=()=>{started=true;hide('start');tone(523,.12,'triangle');if(P.used>=P.limit*60){cur=null;sleepNow()}else load(P.lvl)};
 $('#next').onclick=()=>{hide('win');const n=P.lvl+1;if(P.wins%3===0)moveBreak(()=>load(n));else load(n)};
