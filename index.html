@@ -23,6 +23,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#ffd23f,#123033);--ink:light-dark(#2a1d0c,#fdf3d6);--card:light-dark(#fff8e1,#1c4549);--g1:light-dark(#7ccf4e,#2f6b3a);--g2:light-dark(#6cbf40,#29602f);--edge:light-dark(#3f8a24,#173b20);--shadow:light-dark(#c99a12,#081a1c);--up:#2f7cf6;--dn:#ff4f8b;--lf:#ff9f1c;--rt:#00a39a;--go:#22b14c;--a:clamp(50px,9dvh,72px)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
 html,body{height:100%;overscroll-behavior:none}
 body{margin:0;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column;overflow:hidden;background:var(--bg);color:var(--ink);font:17px/1.4 "Baloo 2",ui-rounded,system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 button{font:inherit;color:inherit;border:0;cursor:pointer;background:none;padding:0}
@@ -108,6 +109,7 @@ body.busy .pad,body.busy .ctl{opacity:.45;pointer-events:none}
 .hero{width:min(200px,50vw,26dvh);margin:0 auto 6px;display:block}
 .big{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-width:180px;height:72px;padding:0 28px;border-radius:40px;background:var(--go);color:#fff;font-size:28px;font-weight:800;box-shadow:0 7px 0 #137a33}
 .big svg{width:30px}
+.big:disabled{background:#a7a39a;box-shadow:0 7px 0 #7d7a72;color:#f4f1ea;cursor:default}
 .link{margin-top:12px;font-weight:700;text-decoration:underline;min-height:44px}
 .dance{animation:dance .6s infinite alternate}
 @keyframes dance{from{transform:rotate(-7deg)}to{transform:rotate(7deg) translateY(-6px)}}
@@ -185,7 +187,7 @@ body.busy .pad,body.busy .ctl{opacity:.45;pointer-events:none}
   <div class="hero jump" id="mvRobot"></div>
   <h2 id="mvText">Hareket zamanı!</h2>
   <div class="count" id="mvCount">15</div>
-  <button class="big" id="mvGo" hidden>Devam</button>
+  <button class="big" id="mvGo" disabled>Bekle…</button>
 </div></div>
 
 <div class="ov solid" id="sleep"><div class="box">
@@ -241,9 +243,14 @@ const newDay=()=>{if(P.day!==today()){P.day=today();P.used=0;save()}};
 newDay();
 
 let trVoice=null;
-const pickVoice=()=>{try{trVoice=speechSynthesis.getVoices().find(v=>/^tr/i.test(v.lang))||null}catch(e){}};
+/* en doğal Türkçe ses: önce bulut/nöral sesler (Google, Microsoft Online Natural, iOS Gelişmiş/Premium), sonra cihazdakiler */
+const vScore=v=>{const n=(v.name+' '+(v.voiceURI||'')).toLowerCase();let s=0;
+  if(/natural|neural|premium|enhanced|gelişmiş|network|online/.test(n))s+=40;
+  if(/google/.test(n))s+=20;if(/emel|yelda|seda|filiz/.test(n))s+=10;
+  if(!v.localService)s+=5;if(/-x-.*-local/.test(n))s-=5;if(/ahmet|cem|tolga|male|erkek/.test(n))s-=8;return s};
+const pickVoice=()=>{try{const vs=speechSynthesis.getVoices().filter(v=>/^tr/i.test(v.lang));trVoice=vs.sort((a,b)=>vScore(b)-vScore(a))[0]||null}catch(e){}};
 try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice}catch(e){}
-const say=t=>{if(!P.voice)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='tr-TR';if(trVoice)u.voice=trVoice;u.rate=.88;u.pitch=1.15;speechSynthesis.speak(u)}catch(e){}};
+const say=t=>{if(!P.voice)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='tr-TR';if(trVoice)u.voice=trVoice;u.rate=.9;u.pitch=1.3;u.volume=1;speechSynthesis.speak(u)}catch(e){}};
 let ac=null;
 const tone=(f,d=.12,type='sine',v=.14)=>{if(!P.sfx)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -286,14 +293,14 @@ function place(x,y){const r=$('#robot');r.style.left=x*20+'%';r.style.top=y*20+'
 const face=d=>{$('#robot').dataset.f=d};
 function load(n){
   P.lvl=n;save();cur=makeLevel(n);sol=solve(cur);seq=[];fails=0;running=false;document.body.classList.remove('busy');
-  slots=Math.min(10,Math.max(3,sol.length+1));
+  slots=sol.length;
   let h='';for(let i=0;i<N*N;i++)h+=`<div class="cell${(i%N+Math.floor(i/N))%2?' b':''}"></div>`;
   h+=cur.o.map(p=>`<div class="pc" style="${pos(...p)}">${ROCK}</div>`).join('');
   h+=`<div class="pc home" id="home" style="${pos(...cur.h)}">${HOUSE}</div><div class="pc robot" id="robot">${ROBOT}</div>`;
   board.innerHTML=h;place(...cur.s);face('r');
   $('#lvl').textContent='Bölüm '+(n+1);
   renderTray();hintUI();
-  talk(n===0?'Merhaba! Robotu evine götürelim. Sağa giden oka bas, sonra yeşil düğmeye bas.':n<3?'Robotu evine götür! Okları diz, sonra yeşil düğmeye bas.':cur.o.length>3?'Çok kaya var! Önce yolu iyice düşün.':'Dikkat, kayalar var! Robotu evine götür.');
+  talk(n===0?'Merhaba! Robotu evine götürelim. Sağa giden oka iki kez bas, sonra yeşil düğmeye bas.':(n<3?'Robotu evine götür! ':cur.o.length>3?'Çok kaya var! ':'Dikkat, kayalar var! ')+'En kısa yol: '+slots+' ok.');
 }
 function renderTray(active=-1){
   let h='';
@@ -312,7 +319,7 @@ function hintUI(){
 }
 function add(d){
   if(running)return;
-  if(seq.length>=slots){tray.classList.remove('shake');void tray.offsetWidth;tray.classList.add('shake');tone(200,.15,'square',.05);talk('Yer kalmadı! Önce bir ok çıkaralım.');return}
+  if(seq.length>=slots){tray.classList.remove('shake');void tray.offsetWidth;tray.classList.add('shake');tone(200,.15,'square',.05);talk(slots+' ok hakkın doldu! En kısa yolu bulalım. Bir ok çıkaralım.');return}
   seq.push(d);tone({u:660,d:440,l:520,r:590}[d],.12,'triangle');say(NAMES[d]);renderTray();hintUI();
 }
 function bump(dx,dy){const r=$('#robot');r.style.setProperty('--bx',dx*18+'%');r.style.setProperty('--by',dy*18+'%');r.classList.remove('bump');void r.offsetWidth;r.classList.add('bump')}
@@ -331,7 +338,7 @@ async function run(){
 }
 async function fail(kind){
   fails++;P.att[P.lvl]=(P.att[P.lvl]||0)+1;save();
-  talk({rock:'Ups! Kayaya takıldık. Başka bir yol deneyelim mi?',edge:'Oo, bahçenin kenarı! Başka yöne deneyelim.',short:'Neredeyse geldik! Biraz daha ok ekleyelim.'}[kind]);
+  talk({rock:'Ups! Kayaya takıldık. Başka bir yol deneyelim mi?',edge:'Oo, bahçenin kenarı! Başka yöne deneyelim.',short:seq.length<slots?'Neredeyse geldik! Biraz daha ok ekleyelim.':'Bu yol eve varmadı. En kısa yolu bulalım!'}[kind]);
   await wait(1000);place(...cur.s);face('r');running=false;document.body.classList.remove('busy');renderTray();hintUI();
 }
 function confetti(){const c=$('#conf'),cols=['#ff4f8b','#2f7cf6','#ffd23f','#00a39a','#ff9f1c','#22b14c'];let h='';for(let i=0;i<46;i++)h+=`<i style="left:${Math.random()*100}%;background:${cols[i%6]};animation-delay:${(Math.random()*.6).toFixed(2)}s;animation-duration:${(1.6+Math.random()*1.2).toFixed(2)}s"></i>`;c.innerHTML=h;setTimeout(()=>c.innerHTML='',3400)}
@@ -340,7 +347,7 @@ async function win(){
   renderTray(seq.length);$('#home').classList.add('glow');$('#stars').textContent=P.stars;
   [523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.2,'triangle'),i*130));
   confetti();talk('Yaşasın! Robot evine ulaştı! Çok güzel düşündün!');
-  await wait(1300);show('win');
+  await wait(1300);if(over()){await wait(1200);sleepNow()}else show('win');
 }
 function showPath(){
   if(running||$('.dot'))return;
@@ -349,14 +356,17 @@ function showPath(){
   board.insertAdjacentHTML('beforeend',h);talk('Bak! Beyaz noktalar robotun yolunu gösteriyor.');
   setTimeout(()=>$$('.dot').forEach(e=>e.remove()),3800);
 }
-let mvTimer=null;
+let mvTimer=null;const MV_SEC=20;
 function moveBreak(cb){
   afterBreak=cb;const t=MOVES[Math.floor(Math.random()*MOVES.length)];
-  $('#mvText').textContent=t;$('#mvGo').hidden=true;let n=15;$('#mvCount').textContent=n;show('mv');
+  const g=$('#mvGo');$('#mvText').textContent=t;g.disabled=true;g.textContent='Bekle…';g.classList.remove('hint');let n=MV_SEC;$('#mvCount').textContent=n;show('mv');
   say('Hareket zamanı! '+t);clearInterval(mvTimer);
-  mvTimer=setInterval(()=>{n--;$('#mvCount').textContent=Math.max(n,0);if(n<=0){clearInterval(mvTimer);$('#mvGo').hidden=false;say('Aferin! Hadi devam edelim.')}},1000);
+  mvTimer=setInterval(()=>{if(document.hidden)return;n--;$('#mvCount').textContent=Math.max(n,0);
+    if(n===Math.floor(MV_SEC/2))say('Devam! '+t);
+    if(n<=0){clearInterval(mvTimer);g.disabled=false;g.textContent='Devam';g.classList.add('hint');say('Aferin! Hadi devam edelim.')}},1000);
 }
-function sleepNow(){save();running=false;show('sleep');say('Robot bugün çok yoruldu. Uyku vakti! Yarın yine oynayalım.')}
+let bedtime=false;const GRACE=300,over=()=>P.used>=P.limit*60;
+function sleepNow(){save();running=false;bedtime=false;hide('win');hide('mv');clearInterval(mvTimer);show('sleep');say('Robot bugün çok yoruldu. Uyku vakti! Yarın yine oynayalım.')}
 
 /* ebeveyn kapısı */
 let ans=0,typed='';
@@ -393,7 +403,7 @@ $('#par').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   else if(b.id==='tS'){P.sfx=!P.sfx;save();renderParent()}
   else if(b.id==='rst'){if(resetArm){P={...DEF,limit:P.limit,voice:P.voice,sfx:P.sfx,day:today(),att:{}};save();resetArm=false;$('#stars').textContent=0;hide('par');load(0)}else{resetArm=true;renderParent()}}
   else if(b.id==='inst'&&inst){inst.prompt();inst.userChoice.finally(()=>{inst=null;renderParent()})}
-  else if(b.id==='parClose'){resetArm=false;hide('par');if(P.used<P.limit*60&&isOn('sleep')){hide('sleep');if(!cur)load(P.lvl)}}
+  else if(b.id==='parClose'){resetArm=false;hide('par');if(!over())bedtime=false;if(P.used<P.limit*60&&isOn('sleep')){hide('sleep');if(!cur)load(P.lvl)}}
 };
 
 /* olaylar */
@@ -409,15 +419,16 @@ $('#voice').onclick=()=>{tone(P.voice?330:660,.1,'triangle');setVoice(!P.voice)}
 $('#bubble').onclick=()=>say(lastTalk);
 $('#gear').onclick=gate;$('#sleepPar').onclick=gate;
 $('#play').onclick=()=>{started=true;hide('start');tone(523,.12,'triangle');if(P.used>=P.limit*60){cur=null;sleepNow()}else load(P.lvl)};
-$('#next').onclick=()=>{hide('win');const n=P.lvl+1;if(P.wins%3===0)moveBreak(()=>load(n));else load(n)};
-$('#replay').onclick=()=>{hide('win');load(P.lvl)};
-$('#mvGo').onclick=()=>{hide('mv');const cb=afterBreak;afterBreak=null;cb&&cb()};
+$('#next').onclick=()=>{hide('win');if(over())return sleepNow();const n=P.lvl+1;if(P.wins%3===0)moveBreak(()=>load(n));else load(n)};
+$('#replay').onclick=()=>{hide('win');if(over())return sleepNow();load(P.lvl)};
+$('#mvGo').onclick=()=>{if($('#mvGo').disabled)return;hide('mv');const cb=afterBreak;afterBreak=null;cb&&cb()};
 
 setInterval(()=>{
   if(P.day!==today()){newDay()}
   if(!started||document.hidden||['sleep','par','gate','mv','start'].some(isOn))return;
   P.used++;if(P.used%5===0)save();
-  if(P.used>=P.limit*60){hide('win');sleepNow()}
+  if(over()&&!bedtime){bedtime=true;if(!running)talk('Bu son bölüm! Robotu evine götür, sonra uyku vakti.')}
+  if(P.used>=P.limit*60+GRACE)sleepNow();
 },1000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
