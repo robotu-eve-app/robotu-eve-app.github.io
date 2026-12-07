@@ -282,7 +282,7 @@ function makeLevel(n){
   return BASE[BASE.length-1];
 }
 
-let cur,sol,seq=[],running=false,fails=0,slots=4,started=false,afterBreak=null;
+let cur,sol,seq=[],running=false,solved=false,fails=0,slots=4,started=false,afterBreak=null;
 const board=$('#board'),tray=$('#tray');
 const pos=(x,y)=>`left:${x*20}%;top:${y*20}%`;
 $$('.ar').forEach(b=>b.innerHTML=ARROW);
@@ -292,7 +292,7 @@ $('#stars').textContent=P.stars;
 function place(x,y){const r=$('#robot');r.style.left=x*20+'%';r.style.top=y*20+'%'}
 const face=d=>{$('#robot').dataset.f=d};
 function load(n){
-  P.lvl=n;save();cur=makeLevel(n);sol=solve(cur);seq=[];fails=0;running=false;document.body.classList.remove('busy');
+  P.lvl=n;save();cur=makeLevel(n);sol=solve(cur);seq=[];fails=0;running=false;solved=false;document.body.classList.remove('busy');
   slots=sol.length;
   let h='';for(let i=0;i<N*N;i++)h+=`<div class="cell${(i%N+Math.floor(i/N))%2?' b':''}"></div>`;
   h+=cur.o.map(p=>`<div class="pc" style="${pos(...p)}">${ROCK}</div>`).join('');
@@ -342,7 +342,7 @@ async function fail(kind){
   await wait(1000);place(...cur.s);face('r');running=false;document.body.classList.remove('busy');renderTray();hintUI();
 }
 function confetti(){const c=$('#conf'),cols=['#ff4f8b','#2f7cf6','#ffd23f','#00a39a','#ff9f1c','#22b14c'];let h='';for(let i=0;i<46;i++)h+=`<i style="left:${Math.random()*100}%;background:${cols[i%6]};animation-delay:${(Math.random()*.6).toFixed(2)}s;animation-duration:${(1.6+Math.random()*1.2).toFixed(2)}s"></i>`;c.innerHTML=h;setTimeout(()=>c.innerHTML='',3400)}
-async function win(){
+async function win(){solved=true;
   P.att[P.lvl]=(P.att[P.lvl]||0)+1;P.stars++;P.wins++;if(P.lvl>=P.best)P.best=P.lvl+1;save();
   renderTray(seq.length);$('#home').classList.add('glow');$('#stars').textContent=P.stars;
   [523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.2,'triangle'),i*130));
@@ -403,7 +403,7 @@ $('#par').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   else if(b.id==='tS'){P.sfx=!P.sfx;save();renderParent()}
   else if(b.id==='rst'){if(resetArm){P={...DEF,limit:P.limit,voice:P.voice,sfx:P.sfx,day:today(),att:{}};save();resetArm=false;$('#stars').textContent=0;hide('par');load(0)}else{resetArm=true;renderParent()}}
   else if(b.id==='inst'&&inst){inst.prompt();inst.userChoice.finally(()=>{inst=null;renderParent()})}
-  else if(b.id==='parClose'){resetArm=false;hide('par');if(P.used<P.limit*60&&isOn('sleep')){hide('sleep');if(!cur)load(P.lvl)}}
+  else if(b.id==='parClose'){resetArm=false;hide('par');if(P.used<P.limit*60&&isOn('sleep')){hide('sleep');if(!cur)load(P.lvl);else if(solved)load(P.lvl+1)}}
 };
 
 /* olaylar */
